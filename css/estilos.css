@@ -1,0 +1,335 @@
+/* ===== Colores de la aplicación ===== */
+:root {
+    --fondo: #050b1b;
+    --panel: #0c1730;
+    --panel-claro: #14264a;
+    --texto: #f5f8ff;
+    --texto-suave: #a7bbd9;
+    --borde: #23416b;
+    --acento: #18c8ff;
+    --peligro: #ff554d;
+    --correcto: #28e0cf;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: "Segoe UI", Arial, sans-serif;
+    line-height: 1.5;
+}
+
+h1, h2, h3 {
+    margin: 0 0 0.5rem;
+}
+
+a {
+    color: inherit;
+}
+
+input, select, button {
+    font: inherit;
+}
+
+/* ===== Barra superior y menú ===== */
+.barra-superior {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 1.5rem;
+    border-bottom: 1px solid var(--borde);
+    background: var(--fondo);
+}
+
+.logo {
+    width: 4rem;
+    height: 4rem;
+    border: 1px solid var(--acento);
+    border-radius: 0.8rem;
+}
+
+.navegacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.navegacion a {
+    color: var(--texto-suave);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.navegacion a:hover,
+.navegacion .actual {
+    color: var(--acento);
+}
+
+.usuario-activo {
+    color: var(--texto-suave);
+    font-size: 0.9rem;
+}
+
+/* ===== Estructura de la página ===== */
+.contenedor {
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+.encabezado-pagina {
+    margin-bottom: 1.5rem;
+}
+
+.etiqueta {
+    margin: 0 0 0.5rem;
+    color: var(--acento);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+}
+
+.texto-secundario {
+    color: var(--texto-suave);
+}
+
+.bloque,
+.tarjeta,
+.dato-resumen {
+    padding: 1.25rem;
+    border: 1px solid var(--borde);
+    border-radius: 1rem;
+    background: var(--panel);
+}
+
+.bloque {
+    margin-bottom: 1.25rem;
+}
+
+.titulo-seccion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+/* Rejilla que coloca las tarjetas en columnas según el ancho de la pantalla */
+.rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: 1rem;
+}
+
+.tarjeta-modulo {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--borde);
+    border-radius: 0.8rem;
+    background: var(--panel-claro);
+}
+
+/* ===== Resumen con los totales ===== */
+.resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.dato-resumen span {
+    display: block;
+    color: var(--texto-suave);
+}
+
+.dato-resumen strong {
+    font-size: 1.8rem;
+}
+
+.resumen-zona {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.resumen-zona span {
+    padding: 0.2rem 0.7rem;
+    border-radius: 1rem;
+    background: var(--panel-claro);
+    font-size: 0.85rem;
+}
+
+.estado {
+    margin-left: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.estado-libre {
+    color: var(--correcto);
+}
+
+.estado-ocupado {
+    color: var(--peligro);
+}
+
+/* ===== Formularios ===== */
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-bottom: 0.8rem;
+}
+
+.campo label {
+    color: var(--texto-suave);
+    font-size: 0.85rem;
+}
+
+input,
+select {
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--borde);
+    border-radius: 0.6rem;
+    background: var(--fondo);
+    color: var(--texto);
+}
+
+/* Campos y botones en una misma fila (filtros, crear y editar) */
+.filtros,
+.formulario-linea {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.6rem;
+}
+
+.filtros .campo,
+.formulario-linea .campo {
+    margin-bottom: 0;
+}
+
+/* Etiqueta invisible: solo la leen los lectores de pantalla */
+.solo-lectura {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+/* ===== Botones ===== */
+.boton {
+    display: inline-block;
+    padding: 0.6rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.6rem;
+    cursor: pointer;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.boton-principal {
+    background: var(--acento);
+    color: #031326;
+}
+
+.boton-secundario {
+    border-color: var(--borde);
+    background: var(--panel-claro);
+    color: var(--texto);
+}
+
+.boton-peligro {
+    border-color: var(--peligro);
+    background: transparent;
+    color: var(--peligro);
+}
+
+.boton:hover {
+    opacity: 0.85;
+}
+
+/* ===== Avisos ===== */
+.aviso {
+    padding: 0.8rem 1rem;
+    border: 1px solid;
+    border-radius: 0.6rem;
+}
+
+.aviso-correcto {
+    color: var(--correcto);
+}
+
+.aviso-error {
+    color: var(--peligro);
+}
+
+/* Mensaje de error de la validación con JavaScript */
+.aviso-campo {
+    color: var(--peligro);
+    font-size: 0.85rem;
+}
+
+/* ===== Tablas ===== */
+.tabla-desplazable {
+    overflow-x: auto;
+}
+
+.tabla-datos {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.tabla-datos th,
+.tabla-datos td {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--borde);
+}
+
+.tabla-datos th {
+    background: var(--panel-claro);
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+}
+
+/* ===== Página de login ===== */
+.pagina-acceso {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.tarjeta-acceso {
+    width: 100%;
+    max-width: 28rem;
+}
+
+.tarjeta-acceso .boton {
+    width: 100%;
+}
+
+/* ===== Móvil ===== */
+@media (max-width: 48rem) {
+    .barra-superior {
+        position: static;
+    }
+
+    .contenedor {
+        padding: 1rem;
+    }
+}
