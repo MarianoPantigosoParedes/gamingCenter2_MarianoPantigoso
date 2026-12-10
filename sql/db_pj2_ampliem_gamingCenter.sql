@@ -1,18 +1,18 @@
 -- =====================================================
--- BASE DE DATOS: Gaming Center "Mario DAW World"
--- Script de instalación completo con datos de prueba.
--- OJO: borra y vuelve a crear la base de datos gamingCenter.
+-- BASE DE DATOS: Gaming Center "Mario DAW World" (PJ2 - Ampliación)
+-- Script completo: estructura + datos de prueba.
+-- OJO: borra y vuelve a crear la base de datos gamingcenter_pj2
+-- (la del proyecto 1, gamingCenter, no se toca).
 -- =====================================================
 
-DROP DATABASE IF EXISTS gamingCenter;
-CREATE DATABASE gamingCenter CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE gamingCenter;
+DROP DATABASE IF EXISTS gamingcenter_pj2;
+CREATE DATABASE gamingcenter_pj2 CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE gamingcenter_pj2;
 
 -- -----------------------------------------------------
 -- TABLAS
 -- -----------------------------------------------------
 
--- Zonas del local (PC Standard, Simuladores/Consolas, VIP...)
 CREATE TABLE zonas (
   id_zona INT NOT NULL AUTO_INCREMENT,
   nombre VARCHAR(50) NOT NULL,
@@ -20,16 +20,18 @@ CREATE TABLE zonas (
   PRIMARY KEY (id_zona)
 ) ENGINE=InnoDB;
 
--- Salas: cada sala pertenece a una zona
+-- NUEVO: imagen guarda el nombre del archivo subido a img/salas/ (NULL = sin imagen)
 CREATE TABLE salas (
   id_sala INT NOT NULL AUTO_INCREMENT,
   nombre VARCHAR(50) NOT NULL,
   id_zona INT NOT NULL,
+  imagen VARCHAR(100) NULL,
   activo TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (id_sala)
 ) ENGINE=InnoDB;
 
--- Tipos de módulo (Solo, Duo, Squad...) con su capacidad de jugadores
+-- La capacidad del tipo ahora es orientativa: las plazas reales de un módulo
+-- son los puestos de juego que tiene asignados en cada momento.
 CREATE TABLE tipos_modulo (
   id_tipo_modulo INT NOT NULL AUTO_INCREMENT,
   nombre VARCHAR(40) NOT NULL,
@@ -38,7 +40,6 @@ CREATE TABLE tipos_modulo (
   PRIMARY KEY (id_tipo_modulo)
 ) ENGINE=InnoDB;
 
--- Módulos: cada módulo está en una sala y es de un tipo
 CREATE TABLE modulos (
   id_modulo INT NOT NULL AUTO_INCREMENT,
   codigo VARCHAR(10) NOT NULL,
@@ -48,35 +49,39 @@ CREATE TABLE modulos (
   PRIMARY KEY (id_modulo)
 ) ENGINE=InnoDB;
 
--- Puestos de juego: los "llocs de joc" de cada módulo (tantos como su capacidad)
+-- NUEVO: inventario de puestos de juego.
+-- id_modulo NULL  -> el puesto está en el almacén (inventario), sin módulo.
+-- averiado = 1    -> mantenimiento lo ha retirado de producción (siempre está sin módulo).
 CREATE TABLE puestos_juego (
   id_puesto INT NOT NULL AUTO_INCREMENT,
   codigo VARCHAR(20) NOT NULL,
-  id_modulo INT NOT NULL,
-  PRIMARY KEY (id_puesto)
+  id_modulo INT NULL,
+  averiado TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (id_puesto),
+  UNIQUE (codigo)
 ) ENGINE=InnoDB;
 
--- Roles de acceso (admin y gamemaster)
 CREATE TABLE roles (
   id_rol INT NOT NULL AUTO_INCREMENT,
   nombre VARCHAR(30) NOT NULL,
   PRIMARY KEY (id_rol)
 ) ENGINE=InnoDB;
 
--- Usuarios de la aplicación (personal del local)
-CREATE TABLE gamemasters (
-  id_gamemaster INT NOT NULL AUTO_INCREMENT,
+-- CAMBIA: la tabla gamemasters pasa a llamarse usuarios porque ahora guarda a todo
+-- el personal (admin, gerente, gamemasters y mantenimiento). Ya no tiene "activo":
+-- los usuarios no se deshabilitan, se eliminan.
+CREATE TABLE usuarios (
+  id_usuario INT NOT NULL AUTO_INCREMENT,
   username VARCHAR(30) NOT NULL,
   password VARCHAR(255) NOT NULL,
   nombre VARCHAR(50) NOT NULL,
   apellido VARCHAR(80) NOT NULL,
-  activo TINYINT(1) NOT NULL DEFAULT 1,
   id_rol INT NOT NULL,
-  PRIMARY KEY (id_gamemaster)
+  PRIMARY KEY (id_usuario),
+  UNIQUE (username)
 ) ENGINE=InnoDB;
 
--- Ocupaciones: historial de uso de los módulos.
--- Si fecha_fin es NULL, el módulo sigue ocupado ahora mismo.
+-- Ocupaciones (igual que en el proyecto 1): fecha_fin NULL = el módulo sigue ocupado
 CREATE TABLE ocupaciones (
   id_ocupacion INT NOT NULL AUTO_INCREMENT,
   id_modulo INT NOT NULL,
@@ -87,9 +92,20 @@ CREATE TABLE ocupaciones (
   PRIMARY KEY (id_ocupacion)
 ) ENGINE=InnoDB;
 
+-- NUEVO: reservas de un módulo para un día y una franja horaria.
+-- Mientras NOW() está entre fecha_inicio y fecha_fin, el módulo se muestra como ocupado.
+CREATE TABLE reservas (
+  id_reserva INT NOT NULL AUTO_INCREMENT,
+  id_modulo INT NOT NULL,
+  id_gamemaster INT NOT NULL,
+  num_jugadores INT NOT NULL,
+  fecha_inicio DATETIME NOT NULL,
+  fecha_fin DATETIME NOT NULL,
+  PRIMARY KEY (id_reserva)
+) ENGINE=InnoDB;
+
 -- -----------------------------------------------------
--- CLAVES FORÁNEAS (sin acciones en cascada: los borrados
--- se controlan a mano desde el código PHP)
+-- CLAVES FORÁNEAS (sin cascada: los borrados se hacen a mano desde PHP)
 -- -----------------------------------------------------
 
 ALTER TABLE salas
@@ -104,27 +120,33 @@ ALTER TABLE modulos
 ALTER TABLE puestos_juego
   ADD CONSTRAINT fk_puestos_modulo FOREIGN KEY (id_modulo) REFERENCES modulos (id_modulo);
 
-ALTER TABLE gamemasters
-  ADD CONSTRAINT fk_gamemasters_rol FOREIGN KEY (id_rol) REFERENCES roles (id_rol);
+ALTER TABLE usuarios
+  ADD CONSTRAINT fk_usuarios_rol FOREIGN KEY (id_rol) REFERENCES roles (id_rol);
 
 ALTER TABLE ocupaciones
   ADD CONSTRAINT fk_ocupaciones_modulo FOREIGN KEY (id_modulo) REFERENCES modulos (id_modulo);
 
 ALTER TABLE ocupaciones
-  ADD CONSTRAINT fk_ocupaciones_gamemaster FOREIGN KEY (id_gamemaster) REFERENCES gamemasters (id_gamemaster);
+  ADD CONSTRAINT fk_ocupaciones_usuario FOREIGN KEY (id_gamemaster) REFERENCES usuarios (id_usuario);
+
+ALTER TABLE reservas
+  ADD CONSTRAINT fk_reservas_modulo FOREIGN KEY (id_modulo) REFERENCES modulos (id_modulo);
+
+ALTER TABLE reservas
+  ADD CONSTRAINT fk_reservas_usuario FOREIGN KEY (id_gamemaster) REFERENCES usuarios (id_usuario);
 
 -- -----------------------------------------------------
 -- DATOS DE PRUEBA
--- Contraseñas de prueba: admin -> AdminGaming2026!  /  mariano -> PlayGaming2026!
+-- Contraseñas: admin -> AdminGaming2026!   mariano -> PlayGaming2026!
+--              gerente -> GerenteGaming2026!   tecnico -> TecnicoGaming2026!
 -- -----------------------------------------------------
 
--- Zonas del local.
 INSERT INTO zonas (id_zona, nombre) VALUES
   (1, 'PC Standard'),
   (2, 'Simuladores/Consolas'),
   (3, 'VIP');
 
--- 9 salas distribuidas por zona: 4 PC, 3 de simuladores/consolas y 2 VIP.
+-- Las imágenes se suben desde la aplicación (Salas -> Cambiar imagen)
 INSERT INTO salas (id_sala, nombre, id_zona) VALUES
   (1, 'Sala 1', 1),
   (2, 'Sala 2', 1),
@@ -136,7 +158,6 @@ INSERT INTO salas (id_sala, nombre, id_zona) VALUES
   (8, 'Sala 8', 3),
   (9, 'Sala 9', 3);
 
--- tipos_modulo (10 filas)
 INSERT INTO tipos_modulo (id_tipo_modulo, nombre, capacidad) VALUES
   (1, 'Solo', 1),
   (2, 'Duo', 2),
@@ -149,12 +170,12 @@ INSERT INTO tipos_modulo (id_tipo_modulo, nombre, capacidad) VALUES
   (9, 'Squad VIP', 5),
   (10, 'Duo VIP', 2);
 
--- roles disponibles para el acceso a la aplicación
 INSERT INTO roles (id_rol, nombre) VALUES
   (1, 'admin'),
-  (2, 'gamemaster');
+  (2, 'gamemaster'),
+  (3, 'gerente'),
+  (4, 'mantenimiento');
 
--- modulos (37 filas)
 INSERT INTO modulos (id_modulo, codigo, id_sala, id_tipo_modulo) VALUES
   (1,  'S1-T3',    1, 3),
   (2,  'S1-T2A',   1, 2),
@@ -194,106 +215,68 @@ INSERT INTO modulos (id_modulo, codigo, id_sala, id_tipo_modulo) VALUES
   (36, 'S9-T10A',  9, 10),
   (37, 'S9-T10B',  9, 10);
 
--- puestos_juego (88 filas)
+-- Puestos asignados a módulos (los del proyecto 1)
 INSERT INTO puestos_juego (id_puesto, codigo, id_modulo) VALUES
-  (1, 'PC-01', 1),
-  (2, 'PC-02', 1),
-  (3, 'PC-03', 1),
-  (4, 'PC-04', 1),
-  (5, 'PC-05', 1),
-  (6, 'PC-06', 2),
-  (7, 'PC-07', 2),
-  (8, 'PC-08', 3),
-  (9, 'PC-09', 3),
-  (10, 'PC-10', 4),
-  (11, 'PC-11', 4),
-  (12, 'PC-12', 4),
-  (13, 'PC-13', 4),
-  (14, 'PC-14', 4),
-  (15, 'PC-15', 5),
-  (16, 'PC-16', 5),
-  (17, 'PC-17', 6),
-  (18, 'PC-18', 6),
-  (19, 'PC-19', 7),
-  (20, 'PC-20', 7),
-  (21, 'PC-21', 7),
-  (22, 'PC-22', 7),
-  (23, 'PC-23', 7),
-  (24, 'PC-24', 8),
-  (25, 'PC-25', 8),
-  (26, 'PC-26', 9),
-  (27, 'PC-27', 9),
+  (1, 'PC-01', 1), (2, 'PC-02', 1), (3, 'PC-03', 1), (4, 'PC-04', 1), (5, 'PC-05', 1),
+  (6, 'PC-06', 2), (7, 'PC-07', 2),
+  (8, 'PC-08', 3), (9, 'PC-09', 3),
+  (10, 'PC-10', 4), (11, 'PC-11', 4), (12, 'PC-12', 4), (13, 'PC-13', 4), (14, 'PC-14', 4),
+  (15, 'PC-15', 5), (16, 'PC-16', 5),
+  (17, 'PC-17', 6), (18, 'PC-18', 6),
+  (19, 'PC-19', 7), (20, 'PC-20', 7), (21, 'PC-21', 7), (22, 'PC-22', 7), (23, 'PC-23', 7),
+  (24, 'PC-24', 8), (25, 'PC-25', 8),
+  (26, 'PC-26', 9), (27, 'PC-27', 9),
   (28, 'PC-28', 10),
-  (29, 'PC-29', 11),
-  (30, 'PC-30', 12),
-  (31, 'PC-31', 12),
-  (32, 'PC-32', 12),
-  (33, 'PC-33', 12),
-  (34, 'PC-34', 12),
-  (35, 'PC-35', 13),
-  (36, 'PC-36', 13),
-  (37, 'PC-37', 14),
-  (38, 'PC-38', 14),
+  (30, 'PC-30', 12), (31, 'PC-31', 12), (32, 'PC-32', 12), (33, 'PC-33', 12), (34, 'PC-34', 12),
+  (35, 'PC-35', 13), (36, 'PC-36', 13),
+  (37, 'PC-37', 14), (38, 'PC-38', 14),
   (39, 'PC-39', 15),
   (40, 'PC-40', 16),
-  (41, 'MND-01', 17),
-  (42, 'MND-02', 17),
-  (43, 'MND-03', 17),
-  (44, 'MND-04', 17),
-  (45, 'SIM-01', 18),
-  (46, 'SIM-02', 18),
-  (47, 'SIM-03', 19),
-  (48, 'SIM-04', 19),
+  (41, 'MND-01', 17), (42, 'MND-02', 17), (43, 'MND-03', 17), (44, 'MND-04', 17),
+  (45, 'SIM-01', 18), (46, 'SIM-02', 18),
+  (47, 'SIM-03', 19), (48, 'SIM-04', 19),
   (49, 'SIM-05', 20),
-  (50, 'SIM-06', 21);
-INSERT INTO puestos_juego (id_puesto, codigo, id_modulo) VALUES
-  (51, 'MND-05', 22),
-  (52, 'MND-06', 22),
-  (53, 'MND-07', 22),
-  (54, 'MND-08', 22),
-  (55, 'VR-01', 23),
-  (56, 'VR-02', 23),
-  (57, 'VR-03', 24),
-  (58, 'VR-04', 24),
+  (50, 'SIM-06', 21),
+  (51, 'MND-05', 22), (52, 'MND-06', 22), (53, 'MND-07', 22), (54, 'MND-08', 22),
+  (55, 'VR-01', 23), (56, 'VR-02', 23),
+  (57, 'VR-03', 24), (58, 'VR-04', 24),
   (59, 'VR-05', 25),
   (60, 'VR-06', 26),
-  (61, 'MND-09', 27),
-  (62, 'MND-10', 27),
-  (63, 'MND-11', 27),
-  (64, 'MND-12', 27),
-  (65, 'SIM-07', 28),
-  (66, 'SIM-08', 28),
-  (67, 'SIM-09', 29),
-  (68, 'SIM-10', 29),
+  (61, 'MND-09', 27), (62, 'MND-10', 27), (63, 'MND-11', 27), (64, 'MND-12', 27),
+  (65, 'SIM-07', 28), (66, 'SIM-08', 28),
+  (67, 'SIM-09', 29), (68, 'SIM-10', 29),
   (69, 'SIM-11', 30),
   (70, 'SIM-12', 31),
-  (71, 'VIP-01', 32),
-  (72, 'VIP-02', 32),
-  (73, 'VIP-03', 32),
-  (74, 'VIP-04', 32),
-  (75, 'VIP-05', 32),
-  (76, 'VIP-06', 33),
-  (77, 'VIP-07', 33),
-  (78, 'VIP-08', 34),
-  (79, 'VIP-09', 34),
-  (80, 'VIP-10', 35),
-  (81, 'VIP-11', 35),
-  (82, 'VIP-12', 35),
-  (83, 'VIP-13', 35),
-  (84, 'VIP-14', 35),
-  (85, 'VIP-15', 36),
-  (86, 'VIP-16', 36),
-  (87, 'VIP-17', 37),
-  (88, 'VIP-18', 37);
+  (71, 'VIP-01', 32), (72, 'VIP-02', 32), (73, 'VIP-03', 32), (74, 'VIP-04', 32), (75, 'VIP-05', 32),
+  (76, 'VIP-06', 33), (77, 'VIP-07', 33),
+  (78, 'VIP-08', 34), (79, 'VIP-09', 34),
+  (80, 'VIP-10', 35), (81, 'VIP-11', 35), (82, 'VIP-12', 35), (83, 'VIP-13', 35), (84, 'VIP-14', 35),
+  (85, 'VIP-15', 36), (86, 'VIP-16', 36),
+  (87, 'VIP-17', 37), (88, 'VIP-18', 37);
 
--- gamemasters (6 filas)
-INSERT INTO gamemasters (id_gamemaster, username, password, nombre, apellido, id_rol) VALUES
+-- Puestos en el almacén (inventario), listos para añadirlos a cualquier módulo
+INSERT INTO puestos_juego (id_puesto, codigo, id_modulo) VALUES
+  (89, 'PC-41', NULL), (90, 'PC-42', NULL), (91, 'PC-43', NULL), (92, 'PC-44', NULL),
+  (93, 'MND-13', NULL), (94, 'SIM-13', NULL), (95, 'SIM-14', NULL),
+  (96, 'VR-07', NULL), (97, 'VIP-19', NULL), (98, 'VIP-20', NULL);
+
+-- Puestos averiados (retirados de producción por mantenimiento).
+-- PC-29 era el único puesto del módulo S3-T1B: ese módulo se queda sin plazas.
+INSERT INTO puestos_juego (id_puesto, codigo, id_modulo, averiado) VALUES
+  (29, 'PC-29', NULL, 1),
+  (99, 'PC-45', NULL, 1),
+  (100, 'VR-08', NULL, 1);
+
+-- Usuarios con los 4 roles (1 admin, 1 gerente, 5 gamemasters y 1 de mantenimiento)
+INSERT INTO usuarios (id_usuario, username, password, nombre, apellido, id_rol) VALUES
   (1, 'admin', '$2y$10$P7AMudk3TS34vtv/mVYqjuuIDTgcIFwjIA5vxAigTCRQlhMpiZ3Wa', 'admin', 'admin', 1),
   (2, 'mariano', '$2y$10$TOS6ImOg2OAj4GclcXOKeehOS7FkWYB0bUz9OvnLKeVhePECXS3vi', 'Laura', 'Sanz Ortega', 2),
   (3, 'damian', '$2y$10$IY7HZcM07lNldlndhVDHh.w0UXNxKX2orcgcYTot8Ce.D34l2bt86', 'Jordi', 'Ferrer Camps', 2),
   (4, 'david', '$2y$10$bHKo5j3izajIcvm9TXU72e1phzeWmbmhZ2qTKa1TUjDdwfxWJHCAi', 'Aitana', 'Romero Gil', 2),
   (5, 'alejandro', '$2y$10$SBQrpfvQepXIfwHFjXmbt.5M9nw1Rvh02bh0ku66jzUWu/phOiNNW', 'Pau', 'Molina Serra', 2),
-  (6, 'lucia', '$2y$10$tT4QbfeLC/at7Tq4wdPB6eu5VtYTjfqFiodQSkxMX.W8AzY6xe3V.', 'Irene', 'Castro Vega', 2);
+  (6, 'lucia', '$2y$10$tT4QbfeLC/at7Tq4wdPB6eu5VtYTjfqFiodQSkxMX.W8AzY6xe3V.', 'Irene', 'Castro Vega', 2),
+  (7, 'gerente', '$2y$10$vWc5AdjsF/fRRTHp8E4La.ibErJf/S1iCRLq7twjn8c.dVs1b65y.', 'Marta', 'Vidal Soler', 3),
+  (8, 'tecnico', '$2y$10$sMsBjQxemqQcwjqD.8GnauHc57C6WP604oUYzuAYn8j/k2kIa1kY6', 'Óscar', 'Prat Ruiz', 4);
 
 -- ocupaciones cerradas (273 filas)
 INSERT INTO ocupaciones (id_ocupacion, id_modulo, id_gamemaster, num_jugadores, fecha_inicio, fecha_fin) VALUES
@@ -577,27 +560,34 @@ INSERT INTO ocupaciones (id_ocupacion, id_modulo, id_gamemaster, num_jugadores, 
   (272, 32, 6, 5, '2026-11-09 15:05:00', '2026-11-09 17:00:00'),
   (273, 37, 4, 2, '2026-11-09 15:15:00', '2026-11-09 17:00:00');
 
--- Ocupaciones abiertas (fecha_fin NULL) para poder probar en la demo el estado "Ocupado"
--- y que solo el gamemaster responsable pueda liberar el módulo.
+-- Ocupaciones abiertas ahora mismo (horas relativas a cuando se importa el script)
 INSERT INTO ocupaciones (id_ocupacion, id_modulo, id_gamemaster, num_jugadores, fecha_inicio, fecha_fin) VALUES
-  (274, 5,  2, 2, '2026-11-10 15:30:00', NULL),
-  (275, 18, 3, 2, '2026-11-10 15:45:00', NULL),
-  (276, 24, 4, 2, '2026-11-10 16:00:00', NULL),
-  (277, 32, 5, 4, '2026-11-10 16:10:00', NULL);
+  (274, 5,  2, 2, NOW() - INTERVAL 40 MINUTE, NULL),
+  (275, 18, 3, 2, NOW() - INTERVAL 25 MINUTE, NULL),
+  (276, 24, 4, 2, NOW() - INTERVAL 70 MINUTE, NULL),
+  (277, 32, 5, 4, NOW() - INTERVAL 15 MINUTE, NULL);
 
--- -----------------------------------------------------
--- CONSULTAS DE COMPROBACIÓN (opcionales, se pueden ejecutar a mano)
--- -----------------------------------------------------
--- Capacidad total de cada sala:
--- SELECT salas.nombre, SUM(tipos_modulo.capacidad) AS capacidad_total
--- FROM salas
--- INNER JOIN modulos ON modulos.id_sala = salas.id_sala
--- INNER JOIN tipos_modulo ON tipos_modulo.id_tipo_modulo = modulos.id_tipo_modulo
--- GROUP BY salas.id_sala;
---
--- Módulos ocupados ahora mismo:
--- SELECT modulos.codigo, gamemasters.username, ocupaciones.fecha_inicio
--- FROM ocupaciones
--- INNER JOIN modulos ON modulos.id_modulo = ocupaciones.id_modulo
--- INNER JOIN gamemasters ON gamemasters.id_gamemaster = ocupaciones.id_gamemaster
--- WHERE ocupaciones.fecha_fin IS NULL;
+-- Reservas. Las fechas son relativas al día en que se importa el script,
+-- así siempre hay reservas pasadas, en curso, próximas y futuras para la demo.
+-- TIMESTAMP(fecha, hora) junta un día y una hora en un DATETIME.
+INSERT INTO reservas (id_reserva, id_modulo, id_gamemaster, num_jugadores, fecha_inicio, fecha_fin) VALUES
+  -- Pasadas (salen en el historial como "Reserva")
+  (1,  4,  2, 5, TIMESTAMP(CURDATE() - INTERVAL 6 DAY, '18:00:00'), TIMESTAMP(CURDATE() - INTERVAL 6 DAY, '20:00:00')),
+  (2,  17, 3, 4, TIMESTAMP(CURDATE() - INTERVAL 5 DAY, '17:00:00'), TIMESTAMP(CURDATE() - INTERVAL 5 DAY, '19:00:00')),
+  (3,  35, 4, 5, TIMESTAMP(CURDATE() - INTERVAL 4 DAY, '20:00:00'), TIMESTAMP(CURDATE() - INTERVAL 4 DAY, '23:00:00')),
+  (4,  23, 5, 2, TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '16:00:00'), TIMESTAMP(CURDATE() - INTERVAL 3 DAY, '17:00:00')),
+  (5,  12, 6, 4, TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '19:00:00'), TIMESTAMP(CURDATE() - INTERVAL 2 DAY, '21:00:00')),
+  (6,  28, 2, 2, TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '12:00:00'), TIMESTAMP(CURDATE() - INTERVAL 1 DAY, '14:00:00')),
+  -- En curso ahora mismo: el panel las muestra como "Ocupado"
+  (7,  1,  3, 5, NOW() - INTERVAL 30 MINUTE, NOW() + INTERVAL 90 MINUTE),
+  (8,  33, 2, 2, NOW() - INTERVAL 10 MINUTE, NOW() + INTERVAL 50 MINUTE),
+  -- Empiezan en las próximas horas: el panel las muestra como "Reservado"
+  (9,  22, 4, 3, NOW() + INTERVAL 2 HOUR, NOW() + INTERVAL 4 HOUR),
+  (10, 36, 2, 2, NOW() + INTERVAL 3 HOUR, NOW() + INTERVAL 5 HOUR),
+  -- Futuras
+  (11, 4,  2, 4, TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '17:00:00'), TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '19:00:00')),
+  (12, 4,  3, 5, TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '19:00:00'), TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '22:00:00')),
+  (13, 18, 5, 2, TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '16:00:00'), TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '18:00:00')),
+  (14, 32, 6, 5, TIMESTAMP(CURDATE() + INTERVAL 3 DAY, '20:00:00'), TIMESTAMP(CURDATE() + INTERVAL 3 DAY, '23:00:00')),
+  (15, 25, 4, 1, TIMESTAMP(CURDATE() + INTERVAL 5 DAY, '11:00:00'), TIMESTAMP(CURDATE() + INTERVAL 5 DAY, '12:00:00')),
+  (16, 13, 2, 2, TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '18:00:00'), TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '20:00:00'));

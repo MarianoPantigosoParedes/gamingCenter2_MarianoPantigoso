@@ -1,7 +1,7 @@
 <?php
 // Conexión PDO a la base de datos. Después de incluirlo tenemos la variable $conn.
 $host = 'localhost';
-$dbname = 'gamingCenter';
+$dbname = 'gamingcenter_pj2';
 $username = 'root';
 $password = '';
 
