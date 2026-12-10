@@ -12,9 +12,9 @@ if (!isset($_SESSION['id_usuario'])) {
     exit();
 }
 
-// Solo deja pasar al rol indicado ('admin' o 'gamemaster')
-function comprobarRol($rol) {
-    if ($_SESSION['rol'] != $rol) {
+// Solo deja pasar a los roles del array. Ejemplo: comprobarRol(array('admin', 'gerente'));
+function comprobarRol($rolesPermitidos) {
+    if (!in_array($_SESSION['rol'], $rolesPermitidos)) {
         header('Location: ../index.php');
         exit();
     }
