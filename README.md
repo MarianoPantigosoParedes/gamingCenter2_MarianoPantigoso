@@ -1,134 +1,78 @@
-# gamingCenter2_MarianoPantigoso
-# Mario DAW World
+# Mario DAW World · PJ2 (Ampliación)
 
-Intranet del Gaming Center de Mario DAW World. El personal puede:
-- consultar el estado de las salas;
-- ocupar un módulo cuando llega un grupo y liberarlo cuando se marcha;
-- consultar el historial de uso.
+Intranet del Gaming Center de Mario DAW World. En esta ampliación el personal puede:
+- consultar el estado de las salas en tiempo real (**Libre**, **Reservado** u **Ocupado**);
+- ocupar y liberar módulos;
+- reservar un módulo para un día y una franja horaria;
+- gestionar el inventario de puestos de juego: añadirlos a un módulo, quitarlos y retirarlos por avería;
+- gestionar usuarios con roles y los recursos del local (zonas, salas con imagen, tipos de módulo y módulos);
+- consultar el historial de ocupaciones y reservas con filtros combinables.
 
-Está hecha en PHP procedimental (sin programación orientada a objetos), con PDO, sesiones, MySQL, JavaScript y CSS.
+Está hecha en PHP procedimental (sin programación orientada a objetos), con PDO y sentencias preparadas, sesiones, MySQL, JavaScript y CSS responsive.
 
 ## Requisitos
 
 - WAMP (o similar) con PHP 8 y MySQL 8.
 - Navegador con JavaScript activado.
-- Conexión a Internet para cargar SweetAlert2 desde su CDN. Las ventanas de confirmación usan esta librería; si no carga, se usa el `confirm()` del navegador.
+- Conexión a Internet para cargar SweetAlert2 desde su CDN. Las ventanas de confirmación y los errores de validación usan esta librería; si no carga, se usa el `confirm()` del navegador y el error se ve junto al formulario.
 
 ## Puesta en marcha
 
 1. Arranca Apache y MySQL en WAMP.
-2. Importa `bd/gamingcenter.sql` desde phpMyAdmin o desde la consola de MySQL.
-   **Cuidado:** el script borra y vuelve a crear la base de datos `gamingCenter`.
+2. Importa `sql/db_pj2_ampliem_gamingCenter.sql` desde phpMyAdmin o desde la consola de MySQL.
+   **Cuidado:** el script borra y vuelve a crear la base de datos `gamingcenter_pj2`. La base de datos del proyecto 1 (`gamingCenter`) no se toca.
 3. Revisa los datos de conexión en `bd/conexion.php` (por defecto `root` sin contraseña).
-4. Copia la carpeta del proyecto dentro de `C:\wamp64\www\` y abre `http://localhost/<carpeta-del-proyecto>/`.
+4. Comprueba que existe la carpeta `img/salas/` y que Apache puede escribir en ella (ahí se guardan las imágenes de las salas).
+5. Copia la carpeta del proyecto dentro de `C:\wamp64\www\` y abre `http://localhost/<carpeta-del-proyecto>/`.
 
 ## Cuentas de prueba
 
 | Rol | Usuario | Contraseña |
 |---|---|---|
 | Administración | `admin` | `AdminGaming2026!` |
+| Gerencia | `gerente` | `GerenteGaming2026!` |
 | Gamemaster | `mariano` | `PlayGaming2026!` |
+| Mantenimiento | `tecnico` | `TecnicoGaming2026!` |
 
-La base de datos trae más gamemasters de prueba (`damian`, `david`, `alejandro`, `lucia`). Para entrar con ellos, el admin puede ponerles una contraseña nueva desde «Usuarios». También incluye 273 ocupaciones cerradas y 4 abiertas para poder probar el historial.
+La base de datos trae más gamemasters (`damian`, `david`, `alejandro`, `lucia`). Para entrar con ellos, el admin puede ponerles una contraseña nueva desde «Usuarios».
+
+## Datos de prueba
+
+- 3 zonas, 9 salas, 10 tipos de módulo y 37 módulos.
+- 100 puestos de juego: 87 en módulos, 10 en el almacén y 3 averiados. El módulo `S3-T1B` se ha quedado sin puestos porque su único puesto (`PC-29`) está averiado.
+- 273 ocupaciones cerradas y 4 abiertas.
+- 16 reservas: pasadas (salen en el historial), en curso (el módulo sale ocupado), en las próximas horas (el módulo sale reservado) y futuras. Las fechas son relativas al día en que se importa el script, así siempre hay datos de todos los tipos.
 
 ## Roles
 
 | Rol | Qué puede hacer |
 |---|---|
-| **Gamemaster** | Panel de salas (ocupar y liberar), historial, gestión de zonas, salas, tipos de módulo y módulos. |
-| **Admin** | Resumen general y ocupaciones abiertas, historial, gestión de zonas, salas, tipos de módulo, módulos y usuarios gamemaster. |
+| **Admin** | Resumen, historial, CRUD de zonas, salas (con imagen), tipos de módulo, módulos, puestos de juego y usuarios. |
+| **Gerente** | Resumen del local e historial (solo consulta). |
+| **Gamemaster** | Panel de salas (ocupar y liberar), reservas, historial y mover puestos entre el almacén y los módulos. |
+| **Mantenimiento** | Inventario de puestos: marcar un puesto como averiado (sale de su módulo) y como reparado (vuelve al almacén). |
+
+## Reglas principales
+
+- **Plazas de un módulo:** son los puestos de juego que tiene asignados en cada momento. Los puestos no aparecen de la nada: salen del almacén y vuelven a él. Al crear un módulo, este empieza vacío.
+- **Estados:** un módulo está *Ocupado* si tiene una ocupación abierta o una reserva en curso; *Reservado* si tiene una reserva que empieza en las próximas 24 horas; si no, está *Libre*.
+- **Viabilidad de una reserva:** el módulo tiene que estar activo, la franja tiene que ser futura y en horas enteras entre las 10:00 y las 23:00, los jugadores tienen que caber en el módulo y no puede solaparse con otra reserva del mismo módulo.
+- **Puestos averiados:** no se pueden añadir a ningún módulo hasta que mantenimiento los marca como reparados. No se puede quitar un puesto de un módulo ocupado ni dejar a un módulo con menos plazas de las que necesita una reserva pendiente.
+- **Usuarios:** no se deshabilitan, se eliminan definitivamente (junto con sus reservas y su historial). No se puede eliminar un usuario con un módulo ocupado ni la propia cuenta.
+- **Borrados:** la base de datos no usa borrado en cascada. Los borrados se hacen a mano desde PHP, de hijos a padres y dentro de una transacción. Al eliminar una zona, sala o módulo, sus puestos vuelven al almacén.
+- **Archivar:** no se puede archivar una zona, sala, tipo o módulo con módulos ocupados o con reservas pendientes.
+- **Validación:** en el cliente con JavaScript y SweetAlert, y otra vez en el servidor. Los cambios (UPDATE) piden confirmación con SweetAlert.
 
 ## Estructura de carpetas
 
 ```
-index.php                Punto de entrada: redirige al login o a la página de su rol
-bd/
-  conexion.php           Conexión PDO a la base de datos ($conn)
-  gamingcenter.sql       Estructura completa y datos de prueba
-includes/                Código que comparten todas las páginas
-  sesion.php             Comprueba la sesión; define comprobarRol() y redirigir()
-  funciones.php          Atajos de PDO (consultarTodos, consultarUno, ejecutar), consultas
-                         que usan varias páginas, agruparPorZonas() y regenerarPuestos()
-  cabecera.php           <head>, menú según el rol y avisos ?ok=... / ?error=...
-  pie.php                Cierre del HTML y carga de los scripts
-vistas/                  Páginas que ve el usuario (leen datos y pintan HTML)
-  login.php, panel_salas.php, administracion.php, historial.php
-  gestion_zonas.php, gestion_salas.php, gestion_tipos_modulo.php,
-  gestion_modulos.php, gestion_usuarios.php
-procesos/                Reciben los formularios (POST), validan, escriben en la BBDD y redirigen
-  login.php, logout.php, ocupar.php, liberar.php
-  <tabla>_guardar.php    Crear (id = 0) o editar (id > 0)
-  <tabla>_estado.php     Archivar / restaurar (o desactivar / reactivar usuarios)
-  <tabla>_eliminar.php   Borrado definitivo (solo de registros archivados)
-css/estilos.css          Hoja de estilos (responsive)
-js/scripts.js            Validaciones, confirmaciones con SweetAlert2 y filtros dependientes
-img/logo.png             Logotipo
+index.php                 Redirige a cada usuario a la página de su rol
+bd/conexion.php           Conexión PDO
+sql/                      Script completo de la base de datos (estructura y datos de prueba)
+includes/                 sesion.php, funciones.php, cabecera.php, pie.php
+vistas/                   Páginas (login, panel, reservas, resumen, historial y gestiones)
+procesos/                 Scripts que reciben los formularios y redirigen con ?ok= o ?error=
+css/estilos.css           Estilos (responsive)
+js/scripts.js             Validaciones, confirmaciones con SweetAlert y filtros dependientes
+img/                      Logo e imágenes de las salas (img/salas/)
 ```
-
-### Cómo se añade una tabla nueva (escalabilidad)
-
-Todas las tablas del local siguen la misma plantilla. Para añadir una tabla nueva:
-1. Crea `vistas/gestion_<tabla>.php` con el formulario de crear (id 0) y la tabla de edición.
-2. Crea `procesos/<tabla>_guardar.php`, `<tabla>_estado.php` y `<tabla>_eliminar.php`.
-3. Si alguna consulta la necesitan varias páginas, añádela a `includes/funciones.php`.
-4. Añade el enlace al menú en `includes/cabecera.php`.
-
-## Funcionamiento
-
-1. **Login:** la contraseña se compara con el hash guardado usando `password_verify`. Solo pueden entrar las cuentas activas. Después se guardan en `$_SESSION` el id, el nombre y el rol.
-2. **Panel de salas (gamemaster):** muestra las salas agrupadas por zonas, con los módulos libres y ocupados. Se puede filtrar por zona, sala y estado.
-3. **Ocupar:** el gamemaster indica el número de jugadores. Se valida en JavaScript y otra vez en PHP: entre 1 y la capacidad del módulo, y el módulo debe estar libre. Se guarda una fila en `ocupaciones` con `fecha_inicio = NOW()` y `fecha_fin = NULL`.
-4. **Liberar:** solo puede hacerlo el gamemaster que ocupó el módulo. Se rellena `fecha_fin`, de forma que el registro se queda en el historial.
-5. **Historial:** filtra por zona, sala, módulo y rango de fechas. Los datos se obtienen con `INNER JOIN` entre `ocupaciones`, `modulos`, `salas`, `zonas`, `tipos_modulo` y `gamemasters`.
-6. **Gestión del local:** zonas, salas, tipos de módulo y módulos se pueden crear, editar, archivar, restaurar y eliminar.
-   - Al crear un módulo se generan sus puestos de juego según la capacidad del tipo.
-   - Si cambia la capacidad de un tipo, los puestos se regeneran.
-7. **Gestión de usuarios (admin):** crear, editar, cambiar contraseña, desactivar, reactivar y eliminar cuentas gamemaster.
-
-### Borrados sin cascada
-
-La base de datos **no usa `ON DELETE CASCADE` ni `ON UPDATE CASCADE`**. Las claves foráneas son simples, así que MySQL no deja borrar un registro "padre" mientras tenga "hijos". Por eso los borrados se hacen a mano desde PHP:
-- **Archivar antes de borrar:** solo se pueden eliminar registros archivados (o cuentas desactivadas). Además, no se puede archivar nada que tenga un módulo ocupado.
-- **Orden de borrado:** primero los hijos y al final el padre. Por ejemplo, al eliminar una zona se borran ocupaciones → puestos de juego → módulos → salas → zona.
-- **Transacción:** cuando hay varias consultas de escritura, van dentro de una transacción (`beginTransaction` / `commit` / `rollBack`). Si una falla, no se queda nada a medias.
-- **Tipos de módulo:** un tipo solo se puede eliminar si ningún módulo lo usa.
-
-### Seguridad
-
-- Todas las consultas con datos del usuario usan sentencias preparadas.
-- Los datos que se muestran en pantalla pasan por `htmlspecialchars`.
-- Cada página y cada proceso comprueba la sesión y el rol con `comprobarRol()`.
-- Los formularios que modifican datos usan POST, y el servidor vuelve a validarlo todo aunque el JavaScript esté desactivado.
-
-## Pruebas manuales
-
-- Entra como `mariano` y comprueba que llegas al panel de salas.
-- Filtra por zona, sala y estado. Al elegir una zona, el desplegable de salas solo muestra las de esa zona.
-- Intenta ocupar un módulo con más jugadores que su capacidad: el formulario y el servidor deben rechazarlo.
-- Ocupa un módulo libre, comprueba que pasa a ocupado y que aparece en el historial como "En curso".
-- Entra con otro gamemaster y comprueba que no aparece el botón de liberar ese módulo.
-- Libéralo con la cuenta responsable y comprueba que el historial muestra la hora de salida.
-- Entra como `admin` y revisa el resumen por zonas y las ocupaciones abiertas.
-- Crea, edita, archiva, restaura y elimina una zona, una sala, un tipo y un módulo de prueba.
-- Intenta archivar una sala con un módulo ocupado: debe mostrarse un error.
-- En «Usuarios», crea una cuenta, cámbiale la contraseña, desactívala y elimínala.
-
-## Equipo, roles y seguimiento
-
-Completar con información real del grupo antes de la entrega; no se han inventado integrantes ni tareas.
-
-| Integrante | Rol | Tareas concretas realizadas |
-|---|---|---|
-| [Nombre y apellidos] | Coordinación | [Completar] |
-| [Nombre y apellidos] | Impulso | [Completar] |
-| [Nombre y apellidos] | Finalización | [Completar] |
-| [Nombre y apellidos] | [Rol del equipo] | [Completar] |
-| [Nombre y apellidos] | [Rol del equipo] | [Completar] |
-
-- Repositorio GitHub compartido con el profesorado: [Añadir enlace].
-- Planificación Gantt: [Añadir enlace o ubicación].
-- Seguimiento de reuniones diarias: [Añadir ubicación de las actas].
-
-## Explicación del código
-
-Antes de entregar, cada integrante debe revisar, probar y explicar con sus propias palabras las rutas, consultas, validaciones y decisiones que haya trabajado, tal como pide la ficha de actividad.
