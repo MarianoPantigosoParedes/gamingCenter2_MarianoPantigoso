@@ -2,7 +2,7 @@
 // LIBERAR UN MÓDULO: cierra la ocupación con la fecha de salida.
 // Solo puede hacerlo el gamemaster que ocupó el módulo.
 include_once('../includes/sesion.php');
-comprobarRol('gamemaster');
+comprobarRol(array('gamemaster'));
 include_once('../includes/funciones.php');
 $pagina = '../vistas/panel_salas.php';
 
