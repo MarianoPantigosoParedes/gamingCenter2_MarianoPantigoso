@@ -1,7 +1,8 @@
 <?php
-// GUARDAR MÓDULO: crea si id = 0, edita si id > 0.
-// Al crearlo (o al cambiar su código o tipo) se generan sus puestos de juego.
+// GUARDAR MÓDULO (solo admin): crea si id = 0, edita si id > 0.
+// Ya no se generan puestos: el módulo se crea vacío y los puestos se le añaden desde el inventario.
 include_once('../includes/sesion.php');
+comprobarRol(array('admin'));
 include_once('../includes/funciones.php');
 $pagina = '../vistas/gestion_modulos.php';
 
@@ -27,33 +28,20 @@ try {
         redirigir("$pagina?error=duplicado");
     }
 
-    if ($id > 0) {
-        $modulo = obtenerModulo($conn, $id);
-        if (!$modulo) {
-            redirigir("$pagina?error=no_encontrado");
-        }
-        if (moduloEstaOcupado($conn, $id)) {
-            redirigir("$pagina?error=ocupaciones_abiertas");
-        }
-    }
-
-    // Módulo + puestos: transacción
-    $conn->beginTransaction();
     if ($id == 0) {
         ejecutar($conn, "INSERT INTO modulos (codigo, id_sala, id_tipo_modulo) VALUES (?, ?, ?)", array($codigo, $idSala, $idTipo));
-        regenerarPuestos($conn, $conn->lastInsertId(), $codigo, $tipo['capacidad']);
     } else {
-        ejecutar($conn, "UPDATE modulos SET codigo = ?, id_sala = ?, id_tipo_modulo = ? WHERE id_modulo = ?", array($codigo, $idSala, $idTipo, $id));
-        if ($modulo['id_tipo_modulo'] != $idTipo || $modulo['codigo'] != $codigo) {
-            regenerarPuestos($conn, $id, $codigo, $tipo['capacidad']);
+        if (!obtenerModulo($conn, $id)) {
+            redirigir("$pagina?error=no_encontrado");
         }
+        // No movemos ni cambiamos un módulo mientras hay gente jugando en él
+        if (moduloEstaOcupado($conn, $id)) {
+            redirigir("$pagina?error=modulo_ocupado");
+        }
+        ejecutar($conn, "UPDATE modulos SET codigo = ?, id_sala = ?, id_tipo_modulo = ? WHERE id_modulo = ?", array($codigo, $idSala, $idTipo, $id));
     }
-    $conn->commit();
     redirigir("$pagina?ok=guardado");
 } catch (PDOException $e) {
-    if ($conn->inTransaction()) {
-        $conn->rollBack();
-    }
     redirigir("$pagina?error=bd");
 }
 ?>
