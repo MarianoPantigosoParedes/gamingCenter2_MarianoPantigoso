@@ -11,9 +11,14 @@ function campoVacio(valor) {
     return valor.length == 0 || /^\s+$/.test(valor);
 }
 
-// Escribe el mensaje en el <span> de error y pone el foco en el campo
+// Muestra el error en una ventana de SweetAlert y también en el <span> que hay
+// junto al formulario. Devuelve false para que el formulario no se envíe.
 function mostrarError(idError, campo, mensaje) {
     document.getElementById(idError).textContent = mensaje;
+    if (typeof Swal != "undefined") {
+        Swal.fire({ icon: "error", title: "Revisa el formulario", text: mensaje,
+                    background: "#0c1730", color: "#f4f7fb", confirmButtonColor: "#18c8ff" });
+    }
     campo.focus();
     return false;
 }
@@ -113,6 +118,7 @@ function validarUsuario(id) {
     var usuario = document.getElementById("username-" + id);
     var nombre = document.getElementById("nombre-" + id);
     var apellido = document.getElementById("apellido-" + id);
+    var rol = document.getElementById("rol-" + id);
     var contrasena = document.getElementById("password-" + id);
     var idError = "error-usuario-" + id;
     document.getElementById(idError).textContent = "";
@@ -126,9 +132,73 @@ function validarUsuario(id) {
     if (campoVacio(apellido.value)) {
         return mostrarError(idError, apellido, "Los apellidos son obligatorios.");
     }
+    if (rol.selectedIndex == 0) {
+        return mostrarError(idError, rol, "Selecciona un rol.");
+    }
     // Contraseña obligatoria al crear (id 0); al editar, solo si se ha escrito algo
     if ((id == 0 || contrasena.value.length > 0) && (contrasena.value.length < 12 || contrasena.value.length > 72)) {
         return mostrarError(idError, contrasena, "La contraseña debe tener entre 12 y 72 caracteres.");
+    }
+    return true;
+}
+
+// Imagen de una sala: opcional, pero si se elige tiene que ser JPG, PNG o WEBP de menos de 2 MB
+function validarImagen(id) {
+    var campo = document.getElementById("imagen-sala-" + id);
+    var idError = "error-sala-" + id;
+    if (campo.files.length == 0) {
+        return true;
+    }
+    var archivo = campo.files[0];
+    if (!/\.(jpe?g|png|webp)$/i.test(archivo.name)) {
+        return mostrarError(idError, campo, "La imagen tiene que ser JPG, PNG o WEBP.");
+    }
+    if (archivo.size > 2 * 1024 * 1024) {
+        return mostrarError(idError, campo, "La imagen no puede pesar más de 2 MB.");
+    }
+    return true;
+}
+
+// Código de un puesto de juego (ej: PC-41, VR-07)
+function validarPuesto(id) {
+    var codigo = document.getElementById("codigo-puesto-" + id);
+    var idError = "error-puesto-" + id;
+    document.getElementById(idError).textContent = "";
+
+    if (!/^[A-Za-z0-9-]{2,20}$/.test(codigo.value)) {
+        return mostrarError(idError, codigo, "Código: de 2 a 20 letras, números o guiones (ej: PC-41).");
+    }
+    return true;
+}
+
+// Reserva: módulo elegido, día y franja en el futuro y jugadores entre 1 y las plazas del módulo
+function validarReserva() {
+    var modulo = document.getElementById("reserva-modulo");
+    var fecha = document.getElementById("reserva-fecha");
+    var inicio = document.getElementById("reserva-inicio");
+    var fin = document.getElementById("reserva-fin");
+    var jugadores = document.getElementById("reserva-jugadores");
+    var idError = "error-reserva";
+    document.getElementById(idError).textContent = "";
+
+    if (modulo.selectedIndex == 0) {
+        return mostrarError(idError, modulo, "Selecciona un módulo.");
+    }
+    if (fecha.value == "") {
+        return mostrarError(idError, fecha, "Elige el día de la reserva.");
+    }
+    // new Date("2026-12-10T18:00") crea la fecha y la hora de inicio para compararla con ahora
+    if (new Date(fecha.value + "T" + inicio.value) <= new Date()) {
+        return mostrarError(idError, inicio, "La reserva tiene que empezar más tarde que ahora.");
+    }
+    // Las horas tienen formato HH:MM, así que se pueden comparar como texto
+    if (fin.value <= inicio.value) {
+        return mostrarError(idError, fin, "La hora de fin tiene que ser posterior a la de inicio.");
+    }
+    // Las plazas del módulo están guardadas en el atributo data-plazas de su <option>
+    var plazas = Number(modulo.options[modulo.selectedIndex].getAttribute("data-plazas"));
+    if (!/^\d+$/.test(jugadores.value) || Number(jugadores.value) < 1 || Number(jugadores.value) > plazas) {
+        return mostrarError(idError, jugadores, "Los jugadores tienen que estar entre 1 y " + plazas + " (plazas del módulo).");
     }
     return true;
 }
@@ -222,6 +292,12 @@ if (document.getElementById("form-login")) {
 }
 if (document.getElementById("form-historial")) {
     document.getElementById("form-historial").onsubmit = validarFechas;
+}
+if (document.getElementById("form-reserva")) {
+    // Primero validamos y, si todo está bien, pedimos confirmación con SweetAlert
+    document.getElementById("form-reserva").onsubmit = function () {
+        return validarReserva() && confirmarEnvio(this, "¿Confirmas la reserva?");
+    };
 }
 if (document.getElementById("filtro-zona")) {
     document.getElementById("filtro-zona").onchange = actualizarFiltros;
