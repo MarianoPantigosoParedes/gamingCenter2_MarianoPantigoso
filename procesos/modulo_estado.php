@@ -1,8 +1,9 @@
 <?php
-// ARCHIVAR / RESTAURAR MÓDULO
-// - Archivar: solo si no está ocupado.
+// ARCHIVAR / RESTAURAR MÓDULO (solo admin)
+// - Archivar: solo si no está ocupado y no tiene reservas pendientes.
 // - Restaurar: solo si su sala, su zona y su tipo están activos.
 include_once('../includes/sesion.php');
+comprobarRol(array('admin'));
 include_once('../includes/funciones.php');
 $pagina = '../vistas/gestion_modulos.php';
 
@@ -20,6 +21,9 @@ try {
     if ($modulo['activo'] == 1) {
         if (moduloEstaOcupado($conn, $id)) {
             redirigir("$pagina?error=ocupaciones_abiertas");
+        }
+        if (consultarUno($conn, "SELECT id_reserva FROM reservas WHERE fecha_fin > NOW() AND id_modulo = ?", array($id))) {
+            redirigir("$pagina?error=reservas_pendientes");
         }
         $nuevoEstado = 0;
     } else {
