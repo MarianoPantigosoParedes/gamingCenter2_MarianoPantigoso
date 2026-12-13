@@ -146,17 +146,17 @@ INSERT INTO zonas (id_zona, nombre) VALUES
   (2, 'Simuladores/Consolas'),
   (3, 'VIP');
 
--- Las imágenes se suben desde la aplicación (Salas -> Cambiar imagen)
-INSERT INTO salas (id_sala, nombre, id_zona) VALUES
-  (1, 'Sala 1', 1),
-  (2, 'Sala 2', 1),
-  (3, 'Sala 3', 1),
-  (4, 'Sala 4', 1),
-  (5, 'Sala 5', 2),
-  (6, 'Sala 6', 2),
-  (7, 'Sala 7', 2),
-  (8, 'Sala 8', 3),
-  (9, 'Sala 9', 3);
+-- Cada sala ya trae su imagen (archivos en img/salas/). El admin la puede cambiar desde Salas.
+INSERT INTO salas (id_sala, nombre, id_zona, imagen) VALUES
+  (1, 'Sala 1', 1, 'sala_1.png'),
+  (2, 'Sala 2', 1, 'sala_2.png'),
+  (3, 'Sala 3', 1, 'sala_3.png'),
+  (4, 'Sala 4', 1, 'sala_4.png'),
+  (5, 'Sala 5', 2, 'sala_5.png'),
+  (6, 'Sala 6', 2, 'sala_6.png'),
+  (7, 'Sala 7', 2, 'sala_7.png'),
+  (8, 'Sala 8', 3, 'sala_8.png'),
+  (9, 'Sala 9', 3, 'sala_9.png');
 
 INSERT INTO tipos_modulo (id_tipo_modulo, nombre, capacidad) VALUES
   (1, 'Solo', 1),
