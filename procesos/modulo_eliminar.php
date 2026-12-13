@@ -1,7 +1,9 @@
 <?php
-// ELIMINAR MÓDULO DEFINITIVAMENTE (solo si está archivado)
-// Borrado manual de hijos a padre, en una transacción: ocupaciones -> puestos_juego -> modulo
+// ELIMINAR MÓDULO DEFINITIVAMENTE (solo admin y solo si está archivado)
+// Borrado manual en una transacción: reservas -> ocupaciones -> módulo.
+// Sus puestos de juego no se borran: vuelven al almacén (id_modulo = NULL).
 include_once('../includes/sesion.php');
+comprobarRol(array('admin'));
 include_once('../includes/funciones.php');
 $pagina = '../vistas/gestion_modulos.php';
 
@@ -20,8 +22,9 @@ try {
     }
 
     $conn->beginTransaction();
+    ejecutar($conn, "DELETE FROM reservas WHERE id_modulo = ?", array($id));
     ejecutar($conn, "DELETE FROM ocupaciones WHERE id_modulo = ?", array($id));
-    ejecutar($conn, "DELETE FROM puestos_juego WHERE id_modulo = ?", array($id));
+    ejecutar($conn, "UPDATE puestos_juego SET id_modulo = NULL WHERE id_modulo = ?", array($id));
     ejecutar($conn, "DELETE FROM modulos WHERE id_modulo = ?", array($id));
     $conn->commit();
     redirigir("$pagina?ok=eliminado");
