@@ -1,7 +1,7 @@
 <?php
 // OCUPAR UN MÓDULO: guarda una ocupación nueva (fecha_fin = NULL) a nombre del gamemaster
 include_once('../includes/sesion.php');
-comprobarRol('gamemaster');
+comprobarRol(array('gamemaster'));
 include_once('../includes/funciones.php');
 $pagina = '../vistas/panel_salas.php';
 
@@ -14,13 +14,14 @@ if (!$idModulo || !$numJugadores) {
 try {
     // El módulo, su sala, su zona y su tipo tienen que estar activos
     $modulo = obtenerModulo($conn, $idModulo);
-    if (!$modulo || $modulo['activo'] == 0 || $modulo['sala_activa'] == 0
-        || $modulo['zona_activa'] == 0 || $modulo['tipo_activo'] == 0) {
+    if (!moduloDisponible($modulo)) {
         redirigir("$pagina?error=no_encontrado");
     }
+    // Las plazas son los puestos que tiene el módulo ahora mismo
     if ($numJugadores < 1 || $numJugadores > $modulo['capacidad']) {
         redirigir("$pagina?error=capacidad");
     }
+    // Ocupado = otra ocupación abierta o una reserva en curso
     if (moduloEstaOcupado($conn, $idModulo)) {
         redirigir("$pagina?error=modulo_ocupado");
     }
