@@ -333,3 +333,34 @@ select {
         padding: 1rem;
     }
 }
+
+/* ===== PJ2: reservas, imágenes de salas y puestos ===== */
+:root {
+    --reservado: #ffd21c;
+}
+
+.estado-reservado {
+    color: var(--reservado);
+}
+
+/* Foto de la sala en el panel (si no tiene, se ve el logo) */
+.imagen-sala {
+    width: 100%;
+    height: 9rem;
+    margin-bottom: 0.8rem;
+    border-radius: 0.8rem;
+    object-fit: cover;
+}
+
+/* Miniatura de la sala en la tabla de gestión */
+.miniatura {
+    width: 5rem;
+    height: 3.5rem;
+    border-radius: 0.5rem;
+    object-fit: cover;
+}
+
+/* Texto en amarillo para avisar (próxima reserva, puesto averiado...) */
+.texto-aviso {
+    color: var(--reservado);
+}
