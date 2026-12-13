@@ -1,12 +1,16 @@
 <?php
-// Historial de ocupaciones con filtros por zona, sala, módulo y fechas
+// Historial de uso de los módulos: ocupaciones + reservas que ya han empezado.
+// Filtros combinables: tipo de registro, zona, sala, módulo, gamemaster y fechas.
 include_once('../includes/sesion.php');
+comprobarRol(array('admin', 'gerente', 'gamemaster'));
 include_once('../includes/funciones.php');
 
 // Filtros por GET: filter_input devuelve false si no es un número entero (por ejemplo "")
+$filtroTipo = $_GET['tipo'] ?? '';
 $filtroZona = filter_input(INPUT_GET, 'zona', FILTER_VALIDATE_INT);
 $filtroSala = filter_input(INPUT_GET, 'sala', FILTER_VALIDATE_INT);
 $filtroModulo = filter_input(INPUT_GET, 'modulo', FILTER_VALIDATE_INT);
+$filtroGamemaster = filter_input(INPUT_GET, 'gamemaster', FILTER_VALIDATE_INT);
 $desde = trim($_GET['desde'] ?? '');
 $hasta = trim($_GET['hasta'] ?? '');
 
@@ -20,19 +24,31 @@ if ($errorFechas) {
     $hasta = '';
 }
 
-// Montamos el WHERE solo con los filtros que llegan. "WHERE 1 = 1" siempre es verdadero
-// y permite añadir cada filtro con "AND ..." sin preocuparse de cuál es el primero.
-$sql = "SELECT ocupaciones.num_jugadores, ocupaciones.fecha_inicio, ocupaciones.fecha_fin,
+// UNION ALL junta en una sola lista las filas de ocupaciones y las de reservas (las dos tienen las mismas columnas).
+// Las reservas futuras no son historial: solo entran las que ya han empezado.
+// La unión va entre paréntesis como una tabla más (historial) para poder hacer los JOIN y los filtros una sola vez.
+$sql = "SELECT historial.origen, historial.num_jugadores, historial.fecha_inicio, historial.fecha_fin,
                modulos.codigo, salas.nombre AS sala, zonas.nombre AS zona, tipos_modulo.nombre AS tipo,
-               gamemasters.nombre, gamemasters.apellido
-        FROM ocupaciones
-        INNER JOIN modulos ON modulos.id_modulo = ocupaciones.id_modulo
+               usuarios.nombre, usuarios.apellido
+        FROM (
+            SELECT 'Ocupación' AS origen, id_modulo, id_gamemaster, num_jugadores, fecha_inicio, fecha_fin
+            FROM ocupaciones
+            UNION ALL
+            SELECT 'Reserva' AS origen, id_modulo, id_gamemaster, num_jugadores, fecha_inicio, fecha_fin
+            FROM reservas
+            WHERE fecha_inicio <= NOW()
+        ) AS historial
+        INNER JOIN modulos ON modulos.id_modulo = historial.id_modulo
         INNER JOIN salas ON salas.id_sala = modulos.id_sala
         INNER JOIN zonas ON zonas.id_zona = salas.id_zona
         INNER JOIN tipos_modulo ON tipos_modulo.id_tipo_modulo = modulos.id_tipo_modulo
-        INNER JOIN gamemasters ON gamemasters.id_gamemaster = ocupaciones.id_gamemaster
+        INNER JOIN usuarios ON usuarios.id_usuario = historial.id_gamemaster
         WHERE 1 = 1";
 $parametros = array();
+if ($filtroTipo == 'Ocupación' || $filtroTipo == 'Reserva') {
+    $sql .= " AND historial.origen = ?";
+    $parametros[] = $filtroTipo;
+}
 if ($filtroZona) {
     $sql .= " AND salas.id_zona = ?";
     $parametros[] = $filtroZona;
@@ -42,37 +58,45 @@ if ($filtroSala) {
     $parametros[] = $filtroSala;
 }
 if ($filtroModulo) {
-    $sql .= " AND ocupaciones.id_modulo = ?";
+    $sql .= " AND historial.id_modulo = ?";
     $parametros[] = $filtroModulo;
 }
+if ($filtroGamemaster) {
+    $sql .= " AND historial.id_gamemaster = ?";
+    $parametros[] = $filtroGamemaster;
+}
 if ($desde != '') {
-    $sql .= " AND ocupaciones.fecha_inicio >= ?";
+    $sql .= " AND historial.fecha_inicio >= ?";
     $parametros[] = $desde . ' 00:00:00';
 }
 if ($hasta != '') {
-    $sql .= " AND ocupaciones.fecha_inicio <= ?";
+    $sql .= " AND historial.fecha_inicio <= ?";
     $parametros[] = $hasta . ' 23:59:59';
 }
-$sql .= " ORDER BY ocupaciones.fecha_inicio DESC";
+$sql .= " ORDER BY historial.fecha_inicio DESC";
 
 try {
     $zonas = obtenerZonas($conn);
     $salas = obtenerSalas($conn);
     $modulos = obtenerModulos($conn);
-    $ocupaciones = consultarTodos($conn, $sql, $parametros);
+    $gamemasters = consultarTodos($conn,
+        "SELECT usuarios.id_usuario, usuarios.nombre, usuarios.apellido FROM usuarios
+         INNER JOIN roles ON roles.id_rol = usuarios.id_rol
+         WHERE roles.nombre = 'gamemaster' ORDER BY usuarios.nombre");
+    $registros = consultarTodos($conn, $sql, $parametros);
 } catch (PDOException $e) {
     die("Error al consultar el historial: " . $e->getMessage());
 }
 
-$titulo = 'Historial de ocupaciones';
+$titulo = 'Historial';
 $paginaActual = 'historial.php';
 include('../includes/cabecera.php');
 ?>
 
 <header class="encabezado-pagina">
     <p class="etiqueta">CONSULTA DE ACTIVIDAD</p>
-    <h1>Historial de ocupaciones</h1>
-    <p class="texto-secundario">Filtra por zona, sala, módulo y fechas para revisar el uso de los recursos.</p>
+    <h1>Historial de uso</h1>
+    <p class="texto-secundario">Ocupaciones y reservas ya empezadas. Combina los filtros para revisar el uso de los recursos.</p>
 </header>
 
 <?php
@@ -82,6 +106,14 @@ if ($errorFechas) {
 ?>
 
 <form class="bloque filtros" id="form-historial" action="historial.php" method="GET">
+    <div class="campo">
+        <label for="filtro-tipo">Registro</label>
+        <select id="filtro-tipo" name="tipo">
+            <option value="">Ocupaciones y reservas</option>
+            <option value="Ocupación" <?php if ($filtroTipo == 'Ocupación') { echo 'selected'; } ?>>Solo ocupaciones</option>
+            <option value="Reserva" <?php if ($filtroTipo == 'Reserva') { echo 'selected'; } ?>>Solo reservas</option>
+        </select>
+    </div>
     <div class="campo">
         <label for="filtro-zona">Zona</label>
         <select id="filtro-zona" name="zona">
@@ -128,6 +160,21 @@ if ($errorFechas) {
         </select>
     </div>
     <div class="campo">
+        <label for="filtro-gamemaster">Gamemaster</label>
+        <select id="filtro-gamemaster" name="gamemaster">
+            <option value="">Todos</option>
+            <?php
+            foreach ($gamemasters as $gamemaster) {
+                echo "<option value='" . $gamemaster['id_usuario'] . "'";
+                if ($filtroGamemaster == $gamemaster['id_usuario']) {
+                    echo " selected";
+                }
+                echo ">" . htmlspecialchars($gamemaster['nombre'] . ' ' . $gamemaster['apellido']) . "</option>";
+            }
+            ?>
+        </select>
+    </div>
+    <div class="campo">
         <label for="fecha-desde">Desde</label>
         <input type="date" id="fecha-desde" name="desde" value="<?php echo htmlspecialchars($desde); ?>">
     </div>
@@ -140,30 +187,31 @@ if ($errorFechas) {
     <a class="boton boton-secundario" href="historial.php">Limpiar filtros</a>
 </form>
 
-<p class="texto-secundario"><?php echo count($ocupaciones); ?> resultado(s).</p>
+<p class="texto-secundario"><?php echo count($registros); ?> resultado(s).</p>
 
-<?php if (count($ocupaciones) == 0) { ?>
-    <p class="bloque">No hay ocupaciones para los filtros seleccionados.</p>
+<?php if (count($registros) == 0) { ?>
+    <p class="bloque">No hay registros para los filtros seleccionados.</p>
 <?php } else { ?>
     <div class="tabla-desplazable">
         <table class="tabla-datos">
-            <tr><th>Entrada</th><th>Salida</th><th>Zona</th><th>Sala</th><th>Módulo</th><th>Tipo</th><th>Jugadores</th><th>Gamemaster</th></tr>
+            <tr><th>Registro</th><th>Entrada</th><th>Salida</th><th>Zona</th><th>Sala</th><th>Módulo</th><th>Tipo</th><th>Jugadores</th><th>Gamemaster</th></tr>
             <?php
-            foreach ($ocupaciones as $ocupacion) {
-                // Sin fecha de salida, la ocupación sigue abierta
-                $salida = $ocupacion['fecha_fin'];
-                if ($salida == null) {
+            foreach ($registros as $registro) {
+                // Ocupación sin fecha de salida, o reserva que todavía no ha acabado: sigue en curso
+                $salida = $registro['fecha_fin'];
+                if ($salida == null || strtotime($salida) > time()) {
                     $salida = 'En curso';
                 }
                 echo "<tr>";
-                echo "<td>" . $ocupacion['fecha_inicio'] . "</td>";
+                echo "<td>" . $registro['origen'] . "</td>";
+                echo "<td>" . $registro['fecha_inicio'] . "</td>";
                 echo "<td>" . $salida . "</td>";
-                echo "<td>" . htmlspecialchars($ocupacion['zona']) . "</td>";
-                echo "<td>" . htmlspecialchars($ocupacion['sala']) . "</td>";
-                echo "<td>" . htmlspecialchars($ocupacion['codigo']) . "</td>";
-                echo "<td>" . htmlspecialchars($ocupacion['tipo']) . "</td>";
-                echo "<td>" . $ocupacion['num_jugadores'] . "</td>";
-                echo "<td>" . htmlspecialchars($ocupacion['nombre'] . ' ' . $ocupacion['apellido']) . "</td>";
+                echo "<td>" . htmlspecialchars($registro['zona']) . "</td>";
+                echo "<td>" . htmlspecialchars($registro['sala']) . "</td>";
+                echo "<td>" . htmlspecialchars($registro['codigo']) . "</td>";
+                echo "<td>" . htmlspecialchars($registro['tipo']) . "</td>";
+                echo "<td>" . $registro['num_jugadores'] . "</td>";
+                echo "<td>" . htmlspecialchars($registro['nombre'] . ' ' . $registro['apellido']) . "</td>";
                 echo "</tr>";
             }
             ?>
