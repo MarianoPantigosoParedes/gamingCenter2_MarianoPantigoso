@@ -13,19 +13,17 @@ $username = trim($_POST['username'] ?? '');
 $contrasena = $_POST['password'] ?? '';
 
 try {
-    // Solo pueden entrar las cuentas activas
-    $sql = "SELECT gamemasters.id_gamemaster, gamemasters.password, gamemasters.nombre,
-                   gamemasters.apellido, roles.nombre AS rol
-            FROM gamemasters
-            INNER JOIN roles ON roles.id_rol = gamemasters.id_rol
-            WHERE gamemasters.username = ? AND gamemasters.activo = 1";
+    $sql = "SELECT usuarios.id_usuario, usuarios.password, usuarios.nombre, usuarios.apellido, roles.nombre AS rol
+            FROM usuarios
+            INNER JOIN roles ON roles.id_rol = usuarios.id_rol
+            WHERE usuarios.username = ?";
     $stmt = $conn->prepare($sql);
     $stmt->execute(array($username));
     $fila = $stmt->fetch(PDO::FETCH_ASSOC);
 
     // password_verify compara la contraseña escrita con el hash guardado
     if ($fila && password_verify($contrasena, $fila['password'])) {
-        $_SESSION['id_usuario'] = $fila['id_gamemaster'];
+        $_SESSION['id_usuario'] = $fila['id_usuario'];
         $_SESSION['nombre'] = $fila['nombre'];
         $_SESSION['apellido'] = $fila['apellido'];
         $_SESSION['rol'] = $fila['rol'];
