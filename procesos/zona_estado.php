@@ -1,8 +1,10 @@
 <?php
-// ARCHIVAR / RESTAURAR ZONA
-// - Archivar: la zona, sus salas y sus módulos pasan a activo = 0 (si no hay módulos ocupados).
+// ARCHIVAR / RESTAURAR ZONA (solo admin)
+// - Archivar: la zona, sus salas y sus módulos pasan a activo = 0.
+//   No se puede si hay módulos ocupados o reservas pendientes en la zona.
 // - Restaurar: solo la zona (sus salas y módulos se restauran por separado).
 include_once('../includes/sesion.php');
+comprobarRol(array('admin'));
 include_once('../includes/funciones.php');
 $pagina = '../vistas/gestion_zonas.php';
 
@@ -10,6 +12,10 @@ $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 if (!$id) {
     redirigir("$pagina?error=datos");
 }
+
+// Subconsulta con los módulos de todas las salas de la zona
+$modulosDeLaZona = "SELECT modulos.id_modulo FROM modulos
+                    INNER JOIN salas ON salas.id_sala = modulos.id_sala WHERE salas.id_zona = ?";
 
 try {
     $zona = obtenerZona($conn, $id);
@@ -22,13 +28,11 @@ try {
         redirigir("$pagina?ok=estado");
     }
 
-    $ocupada = consultarUno($conn,
-        "SELECT ocupaciones.id_ocupacion FROM ocupaciones
-         INNER JOIN modulos ON modulos.id_modulo = ocupaciones.id_modulo
-         INNER JOIN salas ON salas.id_sala = modulos.id_sala
-         WHERE salas.id_zona = ? AND ocupaciones.fecha_fin IS NULL", array($id));
-    if ($ocupada) {
+    if (consultarUno($conn, "SELECT id_ocupacion FROM ocupaciones WHERE fecha_fin IS NULL AND id_modulo IN ($modulosDeLaZona)", array($id))) {
         redirigir("$pagina?error=ocupaciones_abiertas");
+    }
+    if (consultarUno($conn, "SELECT id_reserva FROM reservas WHERE fecha_fin > NOW() AND id_modulo IN ($modulosDeLaZona)", array($id))) {
+        redirigir("$pagina?error=reservas_pendientes");
     }
 
     // Varias escrituras: transacción (o se hacen todas o ninguna)
