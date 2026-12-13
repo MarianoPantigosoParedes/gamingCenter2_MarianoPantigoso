@@ -1,17 +1,13 @@
--- =====================================================
+
 -- BASE DE DATOS: Gaming Center "Mario DAW World" (PJ2 - Ampliación)
--- Script completo: estructura + datos de prueba.
--- OJO: borra y vuelve a crear la base de datos gamingcenter_pj2
--- (la del proyecto 1, gamingCenter, no se toca).
--- =====================================================
+
 
 DROP DATABASE IF EXISTS gamingcenter_pj2;
 CREATE DATABASE gamingcenter_pj2 CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE gamingcenter_pj2;
 
--- -----------------------------------------------------
 -- TABLAS
--- -----------------------------------------------------
+
 
 CREATE TABLE zonas (
   id_zona INT NOT NULL AUTO_INCREMENT,
@@ -104,9 +100,8 @@ CREATE TABLE reservas (
   PRIMARY KEY (id_reserva)
 ) ENGINE=InnoDB;
 
--- -----------------------------------------------------
--- CLAVES FORÁNEAS (sin cascada: los borrados se hacen a mano desde PHP)
--- -----------------------------------------------------
+
+-- CLAVES FORÁNEAS 
 
 ALTER TABLE salas
   ADD CONSTRAINT fk_salas_zona FOREIGN KEY (id_zona) REFERENCES zonas (id_zona);
@@ -135,11 +130,9 @@ ALTER TABLE reservas
 ALTER TABLE reservas
   ADD CONSTRAINT fk_reservas_usuario FOREIGN KEY (id_gamemaster) REFERENCES usuarios (id_usuario);
 
--- -----------------------------------------------------
--- DATOS DE PRUEBA
--- Contraseñas: admin -> AdminGaming2026!   mariano -> PlayGaming2026!
---              gerente -> GerenteGaming2026!   tecnico -> TecnicoGaming2026!
--- -----------------------------------------------------
+
+
+
 
 INSERT INTO zonas (id_zona, nombre) VALUES
   (1, 'PC Standard'),
