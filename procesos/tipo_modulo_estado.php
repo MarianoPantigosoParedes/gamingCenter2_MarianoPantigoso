@@ -1,8 +1,9 @@
 <?php
-// ARCHIVAR / RESTAURAR TIPO DE MÓDULO
-// - Archivar: el tipo y sus módulos pasan a activo = 0 (si ninguno está ocupado).
+// ARCHIVAR / RESTAURAR TIPO DE MÓDULO (solo admin)
+// - Archivar: el tipo y sus módulos pasan a activo = 0 (si no hay módulos ocupados ni reservas pendientes).
 // - Restaurar: solo el tipo (sus módulos se restauran por separado).
 include_once('../includes/sesion.php');
+comprobarRol(array('admin'));
 include_once('../includes/funciones.php');
 $pagina = '../vistas/gestion_tipos_modulo.php';
 
@@ -22,12 +23,12 @@ try {
         redirigir("$pagina?ok=estado");
     }
 
-    $ocupada = consultarUno($conn,
-        "SELECT ocupaciones.id_ocupacion FROM ocupaciones
-         INNER JOIN modulos ON modulos.id_modulo = ocupaciones.id_modulo
-         WHERE modulos.id_tipo_modulo = ? AND ocupaciones.fecha_fin IS NULL", array($id));
-    if ($ocupada) {
+    $modulosDelTipo = "SELECT id_modulo FROM modulos WHERE id_tipo_modulo = ?";
+    if (consultarUno($conn, "SELECT id_ocupacion FROM ocupaciones WHERE fecha_fin IS NULL AND id_modulo IN ($modulosDelTipo)", array($id))) {
         redirigir("$pagina?error=ocupaciones_abiertas");
+    }
+    if (consultarUno($conn, "SELECT id_reserva FROM reservas WHERE fecha_fin > NOW() AND id_modulo IN ($modulosDelTipo)", array($id))) {
+        redirigir("$pagina?error=reservas_pendientes");
     }
 
     $conn->beginTransaction();
