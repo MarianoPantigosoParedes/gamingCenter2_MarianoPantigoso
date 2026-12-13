@@ -1,7 +1,8 @@
 <?php
-// ELIMINAR TIPO DE MÓDULO DEFINITIVAMENTE
+// ELIMINAR TIPO DE MÓDULO DEFINITIVAMENTE (solo admin)
 // Solo si está archivado y ningún módulo lo usa (así no se pierde historial).
 include_once('../includes/sesion.php');
+comprobarRol(array('admin'));
 include_once('../includes/funciones.php');
 $pagina = '../vistas/gestion_tipos_modulo.php';
 
