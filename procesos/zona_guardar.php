@@ -1,6 +1,7 @@
 <?php
-// GUARDAR ZONA: crea si id = 0, edita si id > 0
+// GUARDAR ZONA (solo admin): crea si id = 0, edita si id > 0
 include_once('../includes/sesion.php');
+comprobarRol(array('admin'));
 include_once('../includes/funciones.php');
 $pagina = '../vistas/gestion_zonas.php';
 
