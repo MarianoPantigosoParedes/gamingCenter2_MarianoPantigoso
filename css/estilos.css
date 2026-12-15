@@ -323,10 +323,10 @@ select {
     width: 100%;
 }
 
-/* ===== Móvil ===== */
+/* Solo se aplica en pantallas de 48rem  o menos. Quita la barra fija y reduce el margen */
 @media (max-width: 48rem) {
     .barra-superior {
-        position: static;
+        position: static; 
     }
 
     .contenedor {

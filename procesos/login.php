@@ -13,6 +13,8 @@ $username = trim($_POST['username'] ?? '');
 $contrasena = $_POST['password'] ?? '';
 
 try {
+
+// punto 8: Buscamos el usuario con una consulta que tambien trae el nombre del rol
     $sql = "SELECT usuarios.id_usuario, usuarios.password, usuarios.nombre, usuarios.apellido, roles.nombre AS rol
             FROM usuarios
             INNER JOIN roles ON roles.id_rol = usuarios.id_rol
@@ -22,6 +24,7 @@ try {
     $fila = $stmt->fetch(PDO::FETCH_ASSOC);
 
     // password_verify compara la contraseña escrita con el hash guardado
+//  punto 8: Si se comprueba la contraseña con password verify se crean las variables de sesion
     if ($fila && password_verify($contrasena, $fila['password'])) {
         $_SESSION['id_usuario'] = $fila['id_usuario'];
         $_SESSION['nombre'] = $fila['nombre'];

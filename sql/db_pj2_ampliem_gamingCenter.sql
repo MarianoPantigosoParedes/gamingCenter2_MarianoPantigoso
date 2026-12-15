@@ -6,12 +6,21 @@ DROP DATABASE IF EXISTS gamingcenter_pj2;
 CREATE DATABASE gamingcenter_pj2 CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE gamingcenter_pj2;
 
+-- TIPOS DE DATOS
+-- INT: identificadores, claves foráneas y números enteros.
+-- VARCHAR(n): textos, con un tamaño ajustado a cada uno: 10 para el código de módulo, 20 para el código
+-- de puesto, 30 para el usuario, 50 para nombres, 80 para apellidos, 100 para el nombre de la imagen y 255
+-- para el hash de la contraseña.
+-- DATETIME: fecha y hora juntas, en las ocupaciones y las reservas, porque una reserva es un día y una franja
+-- horaria.
+-- TINYINT(1): valores sí/no (activo, averiado).
+
+
 -- TABLAS
-
-
 CREATE TABLE zonas (
   id_zona INT NOT NULL AUTO_INCREMENT,
   nombre VARCHAR(50) NOT NULL,
+  -- se usa para guardar campos de sí o no: 1 es sí y 0 es no. Aqui lo usaremos para archivar recursos y marcar puestos averiados.
   activo TINYINT(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (id_zona)
 ) ENGINE=InnoDB;
@@ -101,32 +110,52 @@ CREATE TABLE reservas (
 ) ENGINE=InnoDB;
 
 
+-- RESTRICCIONES
+-- PRIMARY KEY y AUTO_INCREMENT en todos los identificadores.
+-- NOT NULL en todos los campos obligatorios: nombres, códigos, claves foráneas, jugadores, fechas de
+-- inicio.
+-- NULL permitido en solo tres campos, porque tienen un significado: salas.imagen (sin imagen),
+-- puestos_juego.id_modulo (en el almacén) y ocupaciones.fecha_fin (sigue ocupado).
+-- DEFAULT: activo = 1, porque lo que se crea empieza activo; y averiado = 0, porque un puesto nuevo
+-- funciona.
+-- UNIQUE en usuarios.username y en puestos_juego.codigo, contra duplicados.
+-- FOREIGN KEY en las 9 relaciones.
+
 -- CLAVES FORÁNEAS 
 
+-- Cada sala pertenece a una zona existente.
 ALTER TABLE salas
   ADD CONSTRAINT fk_salas_zona FOREIGN KEY (id_zona) REFERENCES zonas (id_zona);
 
+-- Cada módulo pertenece a una sala existente.
 ALTER TABLE modulos
   ADD CONSTRAINT fk_modulos_sala FOREIGN KEY (id_sala) REFERENCES salas (id_sala);
 
+-- Cada módulo tiene un tipo registrado.
 ALTER TABLE modulos
   ADD CONSTRAINT fk_modulos_tipo FOREIGN KEY (id_tipo_modulo) REFERENCES tipos_modulo (id_tipo_modulo);
 
+-- Cada puesto de juego pertenece a un módulo existente.
 ALTER TABLE puestos_juego
   ADD CONSTRAINT fk_puestos_modulo FOREIGN KEY (id_modulo) REFERENCES modulos (id_modulo);
 
+-- Cada usuario tiene un rol registrado.
 ALTER TABLE usuarios
   ADD CONSTRAINT fk_usuarios_rol FOREIGN KEY (id_rol) REFERENCES roles (id_rol);
 
+-- Cada ocupación está asociada a un módulo existente.
 ALTER TABLE ocupaciones
   ADD CONSTRAINT fk_ocupaciones_modulo FOREIGN KEY (id_modulo) REFERENCES modulos (id_modulo);
 
+-- Cada ocupación está asociada a un Game Master existente.
 ALTER TABLE ocupaciones
   ADD CONSTRAINT fk_ocupaciones_usuario FOREIGN KEY (id_gamemaster) REFERENCES usuarios (id_usuario);
 
+-- Cada reserva está asociada a un módulo existente.
 ALTER TABLE reservas
   ADD CONSTRAINT fk_reservas_modulo FOREIGN KEY (id_modulo) REFERENCES modulos (id_modulo);
 
+-- Cada reserva está asociada a un Game Master existente.
 ALTER TABLE reservas
   ADD CONSTRAINT fk_reservas_usuario FOREIGN KEY (id_gamemaster) REFERENCES usuarios (id_usuario);
 

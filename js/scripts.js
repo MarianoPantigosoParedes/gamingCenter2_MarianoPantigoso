@@ -11,6 +11,7 @@ function campoVacio(valor) {
     return valor.length == 0 || /^\s+$/.test(valor);
 }
 
+//Punto 10 swetalert
 // Muestra el error en una ventana de SweetAlert y también en el <span> que hay
 // junto al formulario. Devuelve false para que el formulario no se envíe.
 function mostrarError(idError, campo, mensaje) {
@@ -114,6 +115,7 @@ function validarModulo(id) {
     return true;
 }
 
+//punto 10 validacion cliente
 function validarUsuario(id) {
     var usuario = document.getElementById("username-" + id);
     var nombre = document.getElementById("nombre-" + id);
@@ -142,6 +144,7 @@ function validarUsuario(id) {
     return true;
 }
 
+// punto 20 Si se ha elegido archivo, comprobamos la extensión y que no pase de 2 MB. Si falla, SweetAlert."
 // Imagen de una sala: opcional, pero si se elige tiene que ser JPG, PNG o WEBP de menos de 2 MB
 function validarImagen(id) {
     var campo = document.getElementById("imagen-sala-" + id);

@@ -59,6 +59,7 @@ include('../includes/cabecera.php');
 
 <section class="bloque">
     <h2>Crear usuario</h2>
+    <!-- Punto 10 usamos el onsubmit -->
     <form class="formulario-linea" action="../procesos/usuario_guardar.php" method="POST" onsubmit="return validarUsuario(0)">
         <input type="hidden" name="id" value="0">
         <div class="campo">

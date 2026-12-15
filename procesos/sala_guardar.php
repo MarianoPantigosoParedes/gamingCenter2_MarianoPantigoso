@@ -17,6 +17,7 @@ if (!is_int($id) || $id < 0 || !$idZona || textoIncorrecto($nombre, 50)) {
 
 // ---- Imagen (opcional). UPLOAD_ERR_NO_FILE significa que no se ha elegido ninguna ----
 $imagenNueva = null;
+// Punto 20 
 if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] != UPLOAD_ERR_NO_FILE) {
     // La extensión es lo que hay detrás del último punto del nombre
     $partesNombre = explode('.', $_FILES['imagen']['name']);

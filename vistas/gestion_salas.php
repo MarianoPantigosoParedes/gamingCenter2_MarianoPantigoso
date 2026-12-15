@@ -61,7 +61,7 @@ include('../includes/cabecera.php');
 
 <section class="bloque">
     <h2>Crear sala</h2>
-    <!-- enctype="multipart/form-data" es obligatorio para poder enviar archivos -->
+    <!--Punto 20 enseñar el action del form -->
     <form class="formulario-linea" action="../procesos/sala_guardar.php" method="POST" enctype="multipart/form-data"
           onsubmit="return validarSala(0) && validarImagen(0)">
         <input type="hidden" name="id" value="0">
